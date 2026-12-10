@@ -67,7 +67,8 @@ impl Shape for FixedWidth {
         if self.positions.is_empty() {
             lines.len() >= 2 && lines.iter().all(|line| line.len() == lines[0].len())
         } else {
-            !lines.is_empty() && lines.iter().all(|line| line.len() >= self.needed())
+            let needed = self.needed();
+            !lines.is_empty() && lines.iter().all(|line| line.len() >= needed)
         }
     }
 
@@ -79,21 +80,27 @@ impl Shape for FixedWidth {
         if lines.is_empty() {
             return Err(refused(("no lines", 0)));
         }
-        let media = stream
-            .media_type()
-            .map_or_else(|| "text/plain".to_string(), str::to_string);
+        let media = stream.media_type().unwrap_or("text/plain");
         let mut parts = Vec::with_capacity(lines.len());
         for (index, line) in lines.into_iter().enumerate() {
             let number = index + 1;
             if self.positions.is_empty() {
-                let part = Part::new(Some(number.to_string()), &bytes[line], Some(media.clone()));
+                let part = Part::new(
+                    Some(number.to_string()),
+                    &bytes[line],
+                    Some(media.to_owned()),
+                );
                 parts.push(part);
                 continue;
             }
             let cut = record::positioned(&bytes[line.clone()], line.start, &self.positions)
                 .map_err(refused)?;
             parts.extend(cut.into_iter().map(|(name, field)| {
-                Part::new(Some(format!("{number}.{name}")), field, Some(media.clone()))
+                Part::new(
+                    Some(format!("{number}.{name}")),
+                    field,
+                    Some(media.to_owned()),
+                )
             }));
         }
         Ok(Shaped {
@@ -196,10 +203,7 @@ mod tests {
         assert_eq!(by_media.map(Shape::technology), Some("fixed-width"));
         let by_look = message::choose(&shapes, &stream(b"aa\nbb", None)).expect("held");
         assert_eq!(by_look.map(Shape::technology), Some("fixed-width"));
-        assert!(
-            message::choose(&shapes, &stream(b"a\nbb", None))
-                .expect("held")
-                .is_none()
-        );
+        let nothing = message::choose(&shapes, &stream(b"a\nbb", None)).expect("held");
+        assert_eq!(nothing.map(Shape::technology), None);
     }
 }
