@@ -80,7 +80,7 @@ impl Shape for FixedWidth {
         if lines.is_empty() {
             return Err(refused(("no lines", 0)));
         }
-        let media = stream.media_type().unwrap_or("text/plain");
+        let media = stream.media_type().unwrap_or(codec::mime::PLAIN_TEXT);
         let mut parts = Vec::with_capacity(lines.len());
         for (index, line) in lines.into_iter().enumerate() {
             let number = index + 1;
@@ -116,7 +116,11 @@ mod tests {
     use xcore::StreamId;
 
     fn stream(bytes: &[u8], media: Option<&str>) -> Stream {
-        Stream::new(StreamId::new(1), bytes.to_vec(), media.map(str::to_string))
+        Stream::new(
+            StreamId::new(1),
+            bytes.to_vec(),
+            media.map(xcore::Word::given),
+        )
     }
 
     fn layout() -> FixedWidth {
@@ -131,7 +135,10 @@ mod tests {
         assert_eq!(shaped.parts.len(), 2);
         assert_eq!(shaped.parts[0].name.as_deref(), Some("1"));
         assert_eq!(shaped.parts[0].bytes, b"001Anna");
-        assert_eq!(shaped.parts[0].media_type.as_deref(), Some("text/plain"));
+        assert_eq!(
+            shaped.parts[0].media_type.as_deref(),
+            Some(codec::mime::PLAIN_TEXT)
+        );
         assert_eq!(shaped.parts[1].name.as_deref(), Some("2"));
         assert_eq!(shaped.parts[1].bytes, b"002Bo  ");
         assert_eq!(shaped.message_type, None);
