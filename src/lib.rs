@@ -19,7 +19,7 @@
 
 use message::record::{self, Position};
 use message::{Part, Shape, ShapeError, Shaped};
-use stream::Stream;
+use stream::XmipStream;
 
 /// The fixed-width shape.
 #[derive(Clone, Debug, Default)]
@@ -72,7 +72,7 @@ impl Shape for FixedWidth {
         }
     }
 
-    fn shape(&self, stream: &Stream) -> Result<Shaped, ShapeError> {
+    fn shape(&self, stream: &XmipStream) -> Result<Shaped, ShapeError> {
         let bytes = message::loaded(self.technology(), stream)?;
         let refused = |stop| ShapeError::refused("fixed-width", stop);
         record::text(bytes).map_err(refused)?;
@@ -113,11 +113,11 @@ impl Shape for FixedWidth {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use xcore::StreamId;
+    use xcore::XmipStreamId;
 
-    fn stream(bytes: &[u8], media: Option<&str>) -> Stream {
-        Stream::new(
-            StreamId::new(1),
+    fn stream(bytes: &[u8], media: Option<&str>) -> XmipStream {
+        XmipStream::new(
+            XmipStreamId::new(1),
             bytes.to_vec(),
             media.map(xcore::Word::given),
         )
